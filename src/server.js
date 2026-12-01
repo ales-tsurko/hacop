@@ -3,7 +3,12 @@ import { State } from './rpc.js'
 import { readInstructions } from './instructions.mjs'
 import { injectInstructions, sessionSettings } from './session.mjs'
 
-const instructions = readInstructions().replaceAll('`plaintext` fenced code block', '`hacop` fenced code block')
+const instructions = readInstructions()
+  .replace(
+    'Enclose every tree in a `plaintext` fenced code block, including single-line replies and reports.',
+    'Enclose every tree in a `hacop` fenced code block, including single-line replies and reports. '
+    + 'Use exactly `` ```hacop `` as its opening line and `` ``` `` as its closing line.',
+  )
   .replaceAll('```plaintext\n', '```hacop\n')
 
 export default Plugin.define({
