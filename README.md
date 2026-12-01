@@ -81,9 +81,6 @@ DONE
 npx skills add ales-tsurko/hacop --skill hacop
 ```
 
-The command installs hacop for the current project by default. Add `-g` to
-make it available across projects.
-
 To uninstall, run `npx skills remove hacop`. Add `-g` if you installed it
 globally.
 
