@@ -116,6 +116,8 @@ export default Plugin.define({
         const refreshSession = (event: { data: Readonly<Record<string, unknown>> }) => {
           if (event.data.sessionID === props.sessionID) void refetch()
         }
+        // The composer can mount before the server creates the session.
+        onCleanup(context.data.on('session.created', refreshSession))
         const { events } = context.client.rpc(State)
         onCleanup(events.on('changed', refreshSession))
         onCleanup(events.on('languageChanged', refreshSession))
