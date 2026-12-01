@@ -15,7 +15,7 @@ answer     = "Y" | "N" ;
 node(n)    = indent(n), token, SP, SP, content, {EOL, continuation(n, token)} ;
 continuation(n, t) = indent(n), (length(t) + 2) repetitions of SP, content ;
 indent(n)  = n repetitions of (SP, SP) ;
-token      = "@" | "+" | "-" | "~" | "?" | "!" | "->" | "=>" | ":="
+token      = "@" | "+" | "-" | "~" | "?" | "!" | "->" | ":="
            | "∵" | "∴" | "Y" | "N" | "T" | "F" | "Δ" | "|" | "ex"
            | "risk" | "lim" | "ref" ;
 report     = header, EOL, status, EOL,
@@ -54,10 +54,12 @@ EOL        = LF | CR LF ;
 ## Semantics
 
 Use the token definitions in the [canonical
-instructions](skills/hacop/SKILL.md#tokens). The outcome token `∴` covers
-results, conclusions, summaries, recommendations, and decisions. `:=` defines
-a term. Each node expresses one semantic statement. Related information can be nested under the statement it qualifies or
-supports. Empty lines can separate independent branches at any depth. Tokens
+instructions](skills/hacop/SKILL.md#tokens). The arrow `->` expresses a
+consequence, a transition, or what follows if a condition holds. The outcome
+token `∴` covers results, conclusions, summaries, recommendations, and
+decisions. `:=` defines a term. Each node expresses one semantic statement.
+Related information can be nested under the statement it qualifies or supports.
+Empty lines can separate independent branches at any depth. Tokens
 carry meaning on their own, so use them as written and avoid repeated labels.
 Use telegraphic English by default. Complete sentences can use the same tree format. Factual
 claims marked `T` or `F` require evidence. Uncertainty, agreement, and
@@ -92,9 +94,10 @@ remove the section from `<!-- hacop:begin … -->` through `<!-- hacop:end -->`,
 including both markers.
 
 Use `parseHacop(body)` from `hacop/parser` to validate a fence. It returns node
-and continuation locations or the first syntax error. The OpenCode renderer
-also accepts the retired `=` result marker in stored replies. Current output
-uses `∴`.
+and continuation locations or the first syntax error. Pass `{ legacy: true }`
+as the second argument to accept the retired `=` and `=>` markers in stored
+replies, as the OpenCode renderer does. Current output uses `∴` and `->`,
+respectively.
 
 ### OpenCode
 

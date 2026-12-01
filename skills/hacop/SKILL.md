@@ -24,8 +24,7 @@ Fit the available width, or aim for 72 columns including indentation. Prefer sho
 | `~` | Modification |
 | `?` | Question or investigation |
 | `!` | Requirement or constraint |
-| `->` | Consequence or transition |
-| `=>` | Conditional implication |
+| `->` | Consequence, transition, or if–then relationship |
 | `:=` | Definition |
 | `∵` | Reason |
 | `∴` | Outcome: result, conclusion, summary, recommendation, or decision |
@@ -42,7 +41,7 @@ Fit the available width, or aim for 72 columns including indentation. Prefer sho
 
 Use tokens for their meanings. Use `T` and `F` only with sufficient evidence. Unverified claims remain uncertain. Agreement and factual validity are independent.
 
-Inline notation: `A -> B` consequence, `A => B` conditional implication, `A := B` definition, `A != B` difference, `A ~ B` similarity, `A vs B` comparison, `A w/o B` exclusion, `A | B` alternatives, `+A` addition, `-A` removal, `?A` question or investigation, `!A` requirement, `A?` uncertainty, `∵` reason, `∴` conclusion. Read human input aliases `so` as `∴` and `bc` as `∵` when intended as node or inline notation. Always emit canonical symbols.
+Inline notation: `A -> B` consequence, transition, or if–then relationship, `A := B` definition, `A != B` difference, `A ~ B` similarity, `A vs B` comparison, `A w/o B` exclusion, `A | B` alternatives, `+A` addition, `-A` removal, `?A` question or investigation, `!A` requirement, `A?` uncertainty, `∵` reason, `∴` conclusion. Read human input aliases `so` as `∴` and `bc` as `∵` when intended as node or inline notation. Always emit canonical symbols.
 
 ## Language and rendering
 
@@ -87,7 +86,7 @@ Include unagreed decisions, changes, deviations, additional work, and unresolved
 
 risk  queue saturation can leave the host waiting for a worker
       after the audio callback has already returned
-  =>  reject command
+  ->  reject command
 
 ∴  use background worker
   ∵  minimal architectural changes

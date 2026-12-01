@@ -26,10 +26,20 @@ test('a continuation belongs to its node and inherits its content style', () => 
 test('old result markers remain readable in history and are outside the canonical grammar', () => {
   const source = '=  previous result\n'
   assert.equal(parseHacop(source).ok, false)
+  assert.equal(parseHacop(source, { legacyResult: true }).ok, true)
   assert.deepEqual(presentation(source).find((span) => span.background), {
     text: 'previous result\n', bold: true, background: 'outcome',
   })
   assert.equal(parseHacop('∴  result\n:=  definition').ok, true)
+})
+
+test('old conditional markers keep their styling in history', () => {
+  const source = 'risk  allocation fails\n  =>  return error\n'
+  assert.equal(parseHacop(source).ok, false)
+  assert.equal(parseHacop(source, { legacy: true }).ok, true)
+  assert.equal(presentation(source).find((span) => span.text === '=>')?.role, 'cyan')
+  assert.equal(joined(presentation(source)), source)
+  assert.equal(parseHacop(source.replace('=>', '->')).ok, true)
 })
 
 test('narrow layouts wrap beneath the content and copy back the authored text', () => {

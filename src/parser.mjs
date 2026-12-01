@@ -1,23 +1,24 @@
 export const TOKENS = Object.freeze([
-  '@', '+', '-', '~', '?', '!', '->', '=>', ':=', '∵', '∴',
+  '@', '+', '-', '~', '?', '!', '->', ':=', '∵', '∴',
   'Y', 'N', 'T', 'F', 'Δ', '|', 'ex', 'risk', 'lim', 'ref',
 ])
 export const STATUSES = Object.freeze(['DONE', 'PARTIAL', 'BLOCKED', 'FAILED', 'CANCELLED'])
 
 const tokens = new Set(TOKENS)
+const historicalTokens = new Set([...TOKENS, '=', '=>'])
 const statuses = new Set(STATUSES)
 const continuationPattern = /^( +)(\S.*)$/u
 const nodePattern = /^( *)(\S+) {2}(\S.*)$/u
 const controlCharacters = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/u
 
-function node(line, index, legacyResult) {
+function node(line, index, acceptedTokens) {
   const match = nodePattern.exec(line)
-  if (!match || match[1].length % 2 !== 0 || !(tokens.has(match[2]) || (legacyResult && match[2] === '='))) return
+  if (!match || match[1].length % 2 !== 0 || !acceptedTokens.has(match[2])) return
   const [, indentation, token, content] = match
   return { line: index, depth: indentation.length / 2, offset: indentation.length, token, content }
 }
 
-function collectNodes(lines, start, depthBefore, allowBlank, legacyResult) {
+function collectNodes(lines, start, depthBefore, allowBlank, acceptedTokens) {
   const nodes = []
   const continuations = []
   let previousDepth = depthBefore
@@ -31,13 +32,13 @@ function collectNodes(lines, start, depthBefore, allowBlank, legacyResult) {
     if (!afterBlank && parent) {
       const match = continuationPattern.exec(lines[index])
       const offset = parent.offset + parent.token.length + 2
-      if (match?.[1].length === offset && !node(match[2], 0, legacyResult)) {
+      if (match?.[1].length === offset && !node(match[2], 0, acceptedTokens)) {
         continuations.push({ line: index, offset, token: parent.token })
         parent.content += `\n${match[2]}`
         continue
       }
     }
-    const current = node(lines[index], index, legacyResult)
+    const current = node(lines[index], index, acceptedTokens)
     if (!current) return { ok: false, line: index + 1, reason: 'Invalid node' }
     const maxDepth = afterBlank ? previousDepth : previousDepth + 1
     if (current.depth > maxDepth || current.depth <= depthBefore) {
@@ -51,7 +52,8 @@ function collectNodes(lines, start, depthBefore, allowBlank, legacyResult) {
 }
 
 /** Validate the body of a fence. Offsets refer to its original lines. */
-export function parseHacop(source, { legacyResult = false } = {}) {
+export function parseHacop(source, { legacyResult = false, legacy = legacyResult } = {}) {
+  const acceptedTokens = legacy ? historicalTokens : tokens
   const lines = source.split(/\r?\n/u)
   if (lines.at(-1) === '') lines.pop()
 
@@ -68,7 +70,7 @@ export function parseHacop(source, { legacyResult = false } = {}) {
       ? /^\[[^\s\[\]]+\] \S.*$/u
       : /^\S.*$/u
     const bareFence = /^(?:`{3,}|~{3,}) *$/u.test(lines[0])
-    if (!title.test(lines[0]) || bareFence || node(lines[0], 0, legacyResult) || statuses.has(lines[0])) {
+    if (!title.test(lines[0]) || bareFence || node(lines[0], 0, acceptedTokens) || statuses.has(lines[0])) {
       return { ok: false, line: 1, reason: 'Invalid task header' }
     }
     const report = [
@@ -81,11 +83,11 @@ export function parseHacop(source, { legacyResult = false } = {}) {
     if (lines[2] !== 'Δ' || lines.length < 4) {
       return { ok: false, line: 3, reason: 'Invalid completion delta' }
     }
-    const delta = collectNodes(lines, 3, 0, false, legacyResult)
+    const delta = collectNodes(lines, 3, 0, false, acceptedTokens)
     if (!delta.ok) return delta
     return { ok: true, kind: 'report', nodes: report.concat(delta.nodes), continuations: delta.continuations }
   }
-  const tree = collectNodes(lines, 0, -1, true, legacyResult)
+  const tree = collectNodes(lines, 0, -1, true, acceptedTokens)
   if (!tree.ok) return tree
   return { ok: true, kind: 'tree', nodes: tree.nodes, continuations: tree.continuations }
 }

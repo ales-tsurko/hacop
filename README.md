@@ -25,8 +25,7 @@ two spaces of indentation. Blank lines separate independent branches.
 | `~` | Modification |
 | `?` | Question or investigation |
 | `!` | Requirement or constraint |
-| `->` | Consequence or transition |
-| `=>` | If–then relationship |
+| `->` | Consequence, transition, or if–then relationship |
 | `:=` | Definition |
 | `∵` (or `bc`) | Reason |
 | `∴` (or `so`) | Outcome (result, conclusion, summary, recommendation, or decision) |

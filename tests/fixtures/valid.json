@@ -4,7 +4,7 @@
   ["standalone disagreement", "N\n"],
   ["nested sibling branches separated by blank lines", "@  retry review\n  ∴  staging passed\n    ref  timeout test\n\n  risk  duplicate delivery\n    ∵  original idempotency key omitted\n    ->  receiver treats retry as new\n\n  ∴  block merge"],
   ["tree with branches", "@  loading\n  ∵  initialization blocks\n    ->  deadlines missed\n  ref  trace\n\n~  move to worker\n  !  preserve ordering"],
-  ["inline symbols and trailing spaces", "=>  A => B ∵ C, ∴ D  \r\n  ref  https://example.com/a|b\r\n"],
+  ["inline symbols and trailing spaces", "->  A -> B ∵ C, ∴ D  \r\n  ref  https://example.com/a|b\r\n"],
   ["completion with no delta", "Verify playback\nDONE\nΔ  none"],
   ["completion title starts with inline code", "`npm test` intermittently fails\nDONE\nΔ  none"],
   ["completion with nested delta", "[APP-7KQ9] Verify playback\nPARTIAL\nΔ\n  lim  device absent\n    ref  runner logs"]

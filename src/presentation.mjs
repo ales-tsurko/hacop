@@ -28,7 +28,7 @@ const contentStyles = {
 
 /** Keep authored lines, with the content offset for each hangable row. */
 export function presentationRows(source, { closed = true } = {}) {
-  const parsed = closed && parseHacop(source, { legacyResult: true })
+  const parsed = closed && parseHacop(source, { legacy: true })
   if (!parsed || !parsed.ok) return { rows: [{ spans: [{ text: source }] }], valid: false }
   const lines = source.split(/(?<=\n)/u)
   const markers = new Map(parsed.nodes.map((node) => [node.line, node]))
