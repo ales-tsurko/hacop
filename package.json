@@ -1,0 +1,29 @@
+{
+  "name": "hacop",
+  "version": "1.0.0",
+  "description": "Human–Agent Communication Protocol and OpenCode extension",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./src/server.js",
+    "./tui": "./src/tui.tsx",
+    "./rpc": "./src/rpc.js",
+    "./parser": "./src/parser.mjs"
+  },
+  "files": ["src", "scripts/install.mjs", "skills", "INSTRUCTIONS.md", "CHATGPT.md", "SPEC.md", "docs/images/opencode-hacop.png"],
+  "scripts": {
+    "build:instructions": "node scripts/build-instructions.mjs",
+    "test": "node scripts/build-instructions.mjs --check && node --test"
+  },
+  "dependencies": {
+    "@opencode/plugin": "2.4.3"
+  },
+  "peerDependencies": {
+    "@opentui/core": "^0.9.9",
+    "solid-js": "^1.9.17"
+  },
+  "peerDependenciesMeta": {
+    "@opentui/core": { "optional": true },
+    "solid-js": { "optional": true }
+  }
+}
