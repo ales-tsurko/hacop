@@ -6,6 +6,11 @@ const output = /** @type {const} */ ({
   type: 'object', properties: { enabled }, required: ['enabled'], additionalProperties: false,
 })
 
+const telegraphic = /** @type {const} */ ({ type: 'boolean' })
+const language = /** @type {const} */ ({
+  type: 'string', enum: ['status', 'toggle', 'full', 'telegraphic'],
+})
+
 export const State = Rpc.define(/** @type {const} */ ({
   id: 'hacop',
   methods: {
@@ -20,8 +25,21 @@ export const State = Rpc.define(/** @type {const} */ ({
       },
       output,
     },
+    language: {
+      input: {
+        type: 'object', properties: { sessionID, language }, required: ['sessionID', 'language'],
+        additionalProperties: false,
+      },
+      output: {
+        type: 'object', properties: { telegraphic }, required: ['telegraphic'],
+        additionalProperties: false,
+      },
+    },
   },
   events: {
+    languageChanged: {
+      schema: { type: 'object', properties: { sessionID }, required: ['sessionID'], additionalProperties: false },
+    },
     changed: {
       schema: { type: 'object', properties: { sessionID, enabled }, required: ['sessionID', 'enabled'],
       additionalProperties: false },

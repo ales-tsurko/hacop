@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { injectInstructions, sessionSettings } from '../src/session.mjs'
+import { readInstructions } from '../src/instructions.mjs'
 
 test('opt-in injection is per-session, idempotent and stops when disabled', async () => {
   const values = new Map()
@@ -67,4 +68,51 @@ test('the shipped default is ON and only applies without a saved choice', async 
   const optsOut = sessionSettings(storage, false)
   assert.equal(await optsOut.enabled(overridden.sessionID), true)
   assert.equal(await optsOut.enabled(untouched.sessionID), false)
+})
+
+test('language can change independently of activation and is saved per session', async () => {
+  const values = new Map()
+  const storage = {
+    get: async (key) => values.get(key),
+    set: async (key, value) => values.set(key, value),
+  }
+  const id = 'ses_one'
+  const other = 'ses_two'
+  const settings = sessionSettings(storage)
+  assert.equal(await settings.telegraphic(id), true)
+  assert.deepEqual(await settings.setTelegraphic(id), { telegraphic: false })
+  assert.equal(await settings.enabled(id), true)
+  assert.equal(await settings.telegraphic(other), true)
+
+  await settings.set(id, false)
+  const reloaded = sessionSettings(storage, undefined, true)
+  assert.equal(await reloaded.telegraphic(id), false)
+  assert.equal(await reloaded.enabled(id), false)
+  assert.deepEqual(await reloaded.setTelegraphic(id, true), { telegraphic: true })
+  assert.equal(await sessionSettings(storage, undefined, false).telegraphic(id), true)
+  assert.equal(await sessionSettings(storage, undefined, false).telegraphic(other), false)
+})
+
+test('injection changes only the language default and remains idempotent', async () => {
+  const values = new Map()
+  const settings = sessionSettings({ get: (key) => values.get(key), set: (key, value) => values.set(key, value) })
+  const id = 'ses_one'
+  const source = readInstructions()
+  const inject = injectInstructions(settings, source)
+  const event = { sessionID: id, system: [{ type: 'text', text: 'Host instructions' }] }
+
+  await inject(event)
+  assert.equal(event.system[1].text, source)
+  await settings.setTelegraphic(id, false)
+  await inject(event)
+  await inject(event)
+  assert.equal(event.system.length, 2)
+  assert.equal(event.system[1].text, source.replace('Use telegraphic English by default.', 'Use complete sentences by default.'))
+  assert.match(event.system[1].text, /Use complete sentences by default\./u)
+  assert.match(event.system[1].text, /Use noun phrases or complete sentences as requested, keeping the tree\./u)
+
+  await settings.set(id, false)
+  const next = { sessionID: id, system: [] }
+  await inject(next)
+  assert.deepEqual(next.system, [])
 })

@@ -1,7 +1,8 @@
 import { Plugin } from '@opencode/plugin/tui'
 import { createTextAttributes, RGBA, StyledText, TextRenderable, type MarkdownCodeBlock } from '@opentui/core'
 import { createResource, createSignal, onCleanup } from 'solid-js'
-import { presentation } from './presentation.mjs'
+import { presentationRows } from './presentation.mjs'
+import { ReflowRenderable } from './reflow-renderable.ts'
 import { State } from './rpc.js'
 
 function contrastRatio(first: RGBA, second: RGBA) {
@@ -33,7 +34,7 @@ function renderBlock(context: Plugin.Context, block: MarkdownCodeBlock) {
   }
   const surfaces = {
     risk: tintedSurface(text.feedback.error.base),
-    decision: tintedSurface(text.feedback.info.base),
+    outcome: tintedSurface(text.feedback.info.base),
   }
   const supporting = [text.muted, mixForeground(text.base, text.muted, 0.5)]
     .find((color) => readable(color)) ?? text.base
@@ -55,14 +56,18 @@ function renderBlock(context: Plugin.Context, block: MarkdownCodeBlock) {
     blue: markdown.linkText,
     magenta: syntax.keyword,
   }
+  const { rows, valid } = presentationRows(block.text, { closed: block.closed })
+  type Span = (typeof rows)[number]['spans'][number]
+  const style = (spans: Span[]) => new StyledText(spans.map((span) => ({
+    __isChunk: true,
+    text: span.text,
+    fg: colors[span.role as keyof typeof colors] ?? text.base,
+    bg: surfaces[span.background as keyof typeof surfaces],
+    attributes: createTextAttributes({ bold: span.bold, italic: span.italic }),
+  })))
+  if (valid) return new ReflowRenderable(context.renderer, block.text, rows, style)
   return new TextRenderable(context.renderer, {
-    content: new StyledText(presentation(block.text, { closed: block.closed }).map((span) => ({
-      __isChunk: true,
-      text: span.text,
-      fg: colors[span.role as keyof typeof colors] ?? text.base,
-      bg: surfaces[span.background as keyof typeof surfaces],
-      attributes: createTextAttributes({ bold: span.bold, italic: span.italic }),
-    }))),
+    content: block.text,
     fg: text.base,
     selectable: true,
     width: '100%',
@@ -70,6 +75,8 @@ function renderBlock(context: Plugin.Context, block: MarkdownCodeBlock) {
     flexShrink: 0,
   })
 }
+
+const languageLabel = (telegraphic: boolean) => telegraphic ? 'telegraphic' : 'full sentences'
 
 export default Plugin.define({
   id: 'hacop.tui',
@@ -86,21 +93,32 @@ export default Plugin.define({
       return route.type === 'session' ? route.sessionID : undefined
     }
     const [changing, setChanging] = createSignal(false)
+    const sessionStatus = async (id: string) => {
+      const rpc = context.client.rpc(State)
+      const location = locationFor(id)
+      const [state, language] = await Promise.all([
+        rpc.status({ sessionID: id }, location) as Promise<{ enabled: boolean }>,
+        rpc.language({ sessionID: id, language: 'status' }, location) as Promise<{ telegraphic: boolean }>,
+      ])
+      return state.enabled ? `ON · ${languageLabel(language.telegraphic)}` : 'OFF'
+    }
     const disposeStatus = context.ui.slot({
       append: 'session.composer.top',
       render(props) {
         const [status, { refetch }] = createResource(() => props.sessionID, async (id) => {
           try {
-            const result = await context.client.rpc(State).status({ sessionID: id }, locationFor(id))
-            return (result as { enabled: boolean }).enabled ? 'ON' : 'OFF'
+            return await sessionStatus(id)
           } catch {
             return 'unavailable'
           }
         })
         onCleanup(context.data.on('server.connected', () => void refetch()))
-        onCleanup(context.client.rpc(State).events.on('changed', (event) => {
+        const refreshSession = (event: { data: Readonly<Record<string, unknown>> }) => {
           if (event.data.sessionID === props.sessionID) void refetch()
-        }))
+        }
+        const { events } = context.client.rpc(State)
+        onCleanup(events.on('changed', refreshSession))
+        onCleanup(events.on('languageChanged', refreshSession))
         return <text fg={context.theme.text.muted}>{`hacop ${status() ?? '…'}`}</text>
       },
     })
@@ -119,21 +137,30 @@ export default Plugin.define({
           const id = currentSession()
           if (!id || changing()) return
           const argument = input?.trim().toLowerCase()
-          if (argument && !['on', 'off', 'status'].includes(argument)) {
-            context.ui.toast.show({ message: 'Usage: /hacop [on|off|status]', variant: 'warning' })
+          const language = argument === 'language' ? 'toggle'
+            : argument === 'full' || argument === 'telegraphic' ? argument : undefined
+          if (argument && !language && !['on', 'off', 'status'].includes(argument)) {
+            context.ui.toast.show({ message: 'Usage: /hacop [on|off|status|language|full|telegraphic]', variant: 'warning' })
             return
           }
           setChanging(true)
           try {
             const rpc = context.client.rpc(State)
             const location = locationFor(id)
-            const result = argument === 'status'
-              ? await rpc.status({ sessionID: id }, location)
-              : await rpc.set({
+            let status
+            if (language) {
+              const result = await rpc.language({ sessionID: id, language }, location) as { telegraphic: boolean }
+              status = `language: ${languageLabel(result.telegraphic)}`
+            } else if (argument === 'status') {
+              status = await sessionStatus(id)
+            } else {
+              const result = await rpc.set({
                 sessionID: id,
                 ...(argument ? { enabled: argument === 'on' } : {}),
-              }, location)
-            context.ui.toast.show({ message: `hacop ${(result as { enabled: boolean }).enabled ? 'ON' : 'OFF'}`, variant: 'success' })
+              }, location) as { enabled: boolean }
+              status = result.enabled ? 'ON' : 'OFF'
+            }
+            context.ui.toast.show({ message: `hacop ${status}`, variant: 'success' })
           } catch (error) {
             context.ui.toast.show({ message: `hacop unavailable: ${String(error)}`, variant: 'error' })
           } finally {

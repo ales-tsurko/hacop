@@ -10,7 +10,7 @@
     "./rpc": "./src/rpc.js",
     "./parser": "./src/parser.mjs"
   },
-  "files": ["src", "scripts/install.mjs", "skills", "INSTRUCTIONS.md", "CHATGPT.md", "SPEC.md", "docs/images/opencode-hacop.png"],
+  "files": ["src", "skills", "CHATGPT.md", "SPEC.md", "docs/images/opencode-hacop.png"],
   "scripts": {
     "build:instructions": "node scripts/build-instructions.mjs",
     "test": "node scripts/build-instructions.mjs --check && node --test"

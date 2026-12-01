@@ -18,34 +18,54 @@ const contentStyles = {
   '?': { role: 'question', italic: true },
   '!': { role: 'requirement', bold: true },
   '∵': { role: 'supporting' },
-  '∴': { bold: true, background: 'decision' },
+  '∴': { bold: true, background: 'outcome' },
+  '=': { bold: true, background: 'outcome' },
   ex: { role: 'supporting', italic: true },
   risk: { role: 'concern', background: 'risk' },
   lim: { role: 'limitation' },
   ref: { role: 'supporting' },
 }
 
-/** Apply presentation roles without changing the fence body or its whitespace. */
-export function presentation(source, { closed = true } = {}) {
-  const parsed = closed && parseHacop(source)
-  if (!parsed || !parsed.ok) return [{ text: source }]
+/** Keep authored lines, with the content offset for each hangable row. */
+export function presentationRows(source, { closed = true } = {}) {
+  const parsed = closed && parseHacop(source, { legacyResult: true })
+  if (!parsed || !parsed.ok) return { rows: [{ spans: [{ text: source }] }], valid: false }
   const lines = source.split(/(?<=\n)/u)
   const markers = new Map(parsed.nodes.map((node) => [node.line, node]))
-  return lines.flatMap((line, index) => {
+  const continuations = new Map(parsed.continuations?.map((row) => [row.line, row]))
+  const rows = lines.map((line, index) => {
+    const continuation = continuations.get(index)
+    if (continuation) {
+      const { offset, token } = continuation
+      return { prefixLength: offset, spans: [
+        { text: line.slice(0, offset) },
+        { text: line.slice(offset), ...contentStyles[token] },
+      ] }
+    }
+
     const marker = markers.get(index)
     if (!marker) {
-      return [{ text: line, ...(parsed.kind === 'report' && index === 0 ? { bold: true } : {}) }]
+      return { spans: [{ text: line, ...(parsed.kind === 'report' && index === 0 ? { bold: true } : {}) }] }
     }
 
     const { offset, token } = marker
     const style = contentStyles[token]
     const markerEnd = offset + token.length
     const contentStart = style?.background ? markerEnd + 2 : markerEnd
-    return [
-      { text: line.slice(0, offset) },
-      { text: token, role: roles[token], bold: boldMarkers.has(token) },
-      { text: line.slice(markerEnd, contentStart) },
-      { text: line.slice(contentStart), ...style },
-    ].filter((span) => span.text.length > 0)
+    return {
+      prefixLength: marker.content === undefined ? 0 : markerEnd + 2,
+      spans: [
+        { text: line.slice(0, offset) },
+        { text: token, role: roles[token], bold: boldMarkers.has(token) },
+        { text: line.slice(markerEnd, contentStart) },
+        { text: line.slice(contentStart), ...style },
+      ].filter((span) => span.text.length > 0),
+    }
   })
+  return { rows, valid: true }
+}
+
+/** Apply presentation roles without changing the fence body or its whitespace. */
+export function presentation(source, options) {
+  return presentationRows(source, options).rows.flatMap(({ spans }) => spans)
 }

@@ -14,7 +14,7 @@
   ["space-only line", "@  topic\n  \n+  item"],
   ["blank line after end", "@  topic\n\n"],
   ["plain prose", "Here is the result."],
-  ["wrapped continuation", "lim  content\n     continued"],
+  ["misaligned continuation", "lim  content\n    continued"],
   ["control sequence", "@  text\u001b[0m"],
   ["standalone answer with child", "Y\n  ref  evidence"],
   ["lowercase status", "Verify playback\ndone\nΔ  none"],

@@ -6,17 +6,16 @@ is `plaintext`. OpenCode uses the reserved identifier `hacop` for protocol
 output. A given identifier does not belong to the body.
 
 
-
-
 ## Syntax
 
 ```ebnf
 body       = (tree | answer | report), [EOL] ;
 tree       = node(0), {EOL, {EOL}, node(depth)} ;
 answer     = "Y" | "N" ;
-node(n)    = indent(n), token, SP, SP, content ;
+node(n)    = indent(n), token, SP, SP, content, {EOL, continuation(n, token)} ;
+continuation(n, t) = indent(n), (length(t) + 2) repetitions of SP, content ;
 indent(n)  = n repetitions of (SP, SP) ;
-token      = "@" | "+" | "-" | "~" | "?" | "!" | "->" | "=>" | ":=" | "="
+token      = "@" | "+" | "-" | "~" | "?" | "!" | "->" | "=>" | ":="
            | "∵" | "∴" | "Y" | "N" | "T" | "F" | "Δ" | "|" | "ex"
            | "risk" | "lim" | "ref" ;
 report     = header, EOL, status, EOL,
@@ -47,16 +46,20 @@ EOL        = LF | CR LF ;
   `so` and `bc` are outside the canonical wire grammar.
 
 
-
+- A continuation belongs to the immediately preceding normal node. It starts
+  at that node’s first content column, counting each canonical token character
+  as one column in the source. It adds text to the same statement and cannot
+  begin with a marker and delimiter. A blank line ends the continuation.
 
 ## Semantics
 
 Use the token definitions in the [canonical
-instructions](INSTRUCTIONS.md#tokens). Nodes express one semantic statement
-each. Related information can be nested under the statement it qualifies or
+instructions](skills/hacop/SKILL.md#tokens). The outcome token `∴` covers
+results, conclusions, summaries, recommendations, and decisions. `:=` defines
+a term. Each node expresses one semantic statement. Related information can be nested under the statement it qualifies or
 supports. Empty lines can separate independent branches at any depth. Tokens
 carry meaning on their own, so use them as written and avoid repeated labels.
-Use telegraphic English with the precision and detail the task requires. Factual
+Use telegraphic English by default. Complete sentences can use the same tree format. Factual
 claims marked `T` or `F` require evidence. Uncertainty, agreement, and
 disagreement each convey different information.
 
@@ -72,8 +75,74 @@ and unresolved issues outside the agreed scope. Include every unresolved blocker
 and failure. Omit expected changes and routine details. The report stands alone.
 Its status reflects actual execution.
 
-A validator can check structure but cannot infer meaningful hierarchy, truth, or
-appropriate wording from syntax. A renderer may emphasize markers, status words,
-and content with typographic roles. It must preserve the body and leave content
+A validator checks structure. Meaning, evidence, and wording are judgments
+for the writer. A renderer can reflow text at the display width and align
+continuations under the node content. Preserve the authored text and keep it
 readable without color. Render an invalid or unfinished body as literal text.
-Other fences and Markdown follow the host's normal rendering.
+Use the host’s normal rendering for other fences and Markdown.
+
+## Integration
+
+[SKILL.md](skills/hacop/SKILL.md) is the source for agent instructions.
+OpenCode reads its body. Run `npm run build:instructions` to regenerate
+[CHATGPT.md](CHATGPT.md). The build enforces the 5,000-character limit.
+
+If the former installer added hacop to your startup instructions, replace or
+remove the section from `<!-- hacop:begin … -->` through `<!-- hacop:end -->`,
+including both markers.
+
+Use `parseHacop(body)` from `hacop/parser` to validate a fence. It returns node
+and continuation locations or the first syntax error. The OpenCode renderer
+also accepts the retired `=` result marker in stored replies. Current output
+uses `∴`.
+
+### OpenCode
+
+The plugin targets OpenCode v2.4.3. The server injects instructions into the
+primary agent context and stores the ON or OFF choice per session. The TUI
+reads the choices using plugin RPC. The renderer styles only `hacop` fences and
+still renders older replies when the session is OFF.
+
+Use `/hacop language` to switch between telegraphic English and complete
+sentences. Use `/hacop full` or `/hacop telegraphic` to set the mode directly.
+The server saves the preference per session. Set `defaultTelegraphic` to
+false in the server configuration to use complete sentences by default.
+Other harnesses can ask the agent to use complete sentences in the tree.
+
+Sessions without a saved choice start ON unless the server configuration sets
+`defaultEnabled` to false:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "github:ales-tsurko/hacop",
+      "options": { "defaultEnabled": false }
+    }
+  ]
+}
+```
+
+OpenCode v2.4.3 reads TUI options from `cli.json` or `cli.jsonc`. To bind the
+toggle, add the same plugin target to that file:
+
+```jsonc
+{
+  "plugins": [
+    {
+      "package": "github:ales-tsurko/hacop",
+      "options": { "keybind": "f8" }
+    }
+  ]
+}
+```
+
+Use a source directory as the plugin target during local development. Remove
+any persistent hacop instructions loaded by OpenCode if you want its toggle to
+control future replies. The agent handles explicit format requests for a single
+reply. To remove the global plugin, run
+`opencode plugin remove github:ales-tsurko/hacop`. Remove any entries you
+added to project configuration or `cli.json`.
+
+Run `npm test` to check the parser, renderer, installer, and session settings.
+[OpenCode plugin documentation](https://opencode.ai/docs/build/plugins/).

@@ -6,11 +6,13 @@ license: MIT
 
 # hacop v1 — Human–Agent Communication Protocol
 
-Use hacop for all communication addressed to the user while active, including progress, questions, answers, and task reports. Internal reasoning, planning, tool calls, and execution are unrestricted. Write requested artifacts in their own formats.
+While active, use hacop for all user-facing communication, including updates and reports. Internal reasoning, planning, tool calls, and execution are unrestricted. Write requested artifacts in their own formats.
 
 ## Trees
 
-Write one semantic statement per line. Each normal node starts with a canonical token, exactly two ASCII spaces, and nonempty content beginning with a non-whitespace character. Indent each child with two ASCII spaces per level. Start at column one, increase depth by at most one level at a time, and attach each child to the nearest preceding parent. Separate independent branches with empty lines. After an empty line, stay at the same depth or return to an earlier depth. Give every child a meaningful relationship to its parent. Omit redundant parents and labels. Do not write prose paragraphs, Markdown headings, tables, decorative formatting, lists with other bullets, or hard-wrapped continuation lines inside trees. Standalone `Y` or `N` is sufficient where simple agreement or disagreement answers the question.
+Write one semantic statement per node. Each normal node starts with a canonical token, exactly two ASCII spaces, and nonempty content beginning with a non-whitespace character. Indent each child with two ASCII spaces per level. Start at column one, increase depth by at most one level at a time, and attach each child to the nearest preceding parent. Separate independent branches with empty lines. After an empty line, stay at the same depth or return to an earlier depth. Give every child a meaningful relationship to its parent. Omit redundant parents and labels. Do not write prose paragraphs, Markdown headings, tables, decorative formatting, or lists with other bullets inside trees. Standalone `Y` or `N` is sufficient where simple agreement or disagreement answers the question.
+
+Fit the available width, or aim for 72 columns including indentation. Prefer short nodes. Continue long statements at phrase breaks, aligned under the first content character with ASCII spaces. Add no marker or blank line. Keep identifiers and URLs intact.
 
 ## Tokens
 
@@ -25,9 +27,8 @@ Write one semantic statement per line. Each normal node starts with a canonical 
 | `->` | Consequence or transition |
 | `=>` | Conditional implication |
 | `:=` | Definition |
-| `=` | Result |
 | `∵` | Reason |
-| `∴` | Conclusion, summary, recommendation, or decision, distinguished by content |
+| `∴` | Outcome: result, conclusion, summary, recommendation, or decision |
 | `Y` | Agreement |
 | `N` | Disagreement |
 | `T` | Factually true |
@@ -45,7 +46,7 @@ Inline notation: `A -> B` consequence, `A => B` conditional implication, `A := B
 
 ## Language and rendering
 
-Use telegraphic English with noun phrases and imperatives. Preserve standard spelling and technical terminology. Omit redundant articles, pronouns, auxiliary verbs, conjunctions, and filler. Skip introductions, acknowledgments, repetition, unsolicited suggestions, and commentary about the protocol. Avoid semicolons in sentences. Answer only what the user asks. Keep meaning, constraints, causality, uncertainty, completeness, and reasoning depth intact.
+Use telegraphic English by default. Use noun phrases or complete sentences as requested, keeping the tree. Preserve spelling and technical terms. Skip filler, introductions, acknowledgments, repetition, unsolicited suggestions, and protocol commentary. Avoid semicolons. Answer only what was asked. Preserve meaning, constraints, causality, uncertainty, and completeness.
 
 Enclose every tree in a `plaintext` fenced code block, including single-line replies and reports. Keep code, commands, configuration, and other artifacts in separate appropriately formatted blocks. Resume the tree format after artifacts. Do not put ordinary prose between blocks. Do not emit ANSI, HTML, or styling for trees.
 
@@ -84,7 +85,8 @@ Include unagreed decisions, changes, deviations, additional work, and unresolved
 ?  destruction thread safety
   ref  CLAP specification
 
-risk  queue saturation
+risk  queue saturation can leave the host waiting for a worker
+      after the audio callback has already returned
   =>  reject command
 
 ∴  use background worker

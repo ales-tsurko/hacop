@@ -22,7 +22,7 @@ test('blank lines keep the hierarchy between nested sibling branches', () => {
   const [, source] = valid.find(([label]) => label === 'nested sibling branches separated by blank lines')
   const parsed = parseHacop(source)
   assert.deepEqual(parsed.nodes.map(({ token, depth }) => [token, depth]), [
-    ['@', 0], ['=', 1], ['ref', 2], ['risk', 1], ['∵', 2], ['->', 2], ['∴', 1],
+    ['@', 0], ['∴', 1], ['ref', 2], ['risk', 1], ['∵', 2], ['->', 2], ['∴', 1],
   ])
 })
 
@@ -54,7 +54,7 @@ test('all prefixes remain plaintext until the closing fence arrives', () => {
 })
 
 test('text hierarchy keeps color on markers and spacing intact', () => {
-  const source = '@  release\r\n  ref  trace\r\n  !  preserve ordering\r\n=  checks passed'
+  const source = '@  release\r\n  ref  trace\r\n  !  preserve ordering\r\n:=  checks passed'
   const spans = presentation(source)
   assert.equal(original(spans), source)
   assert.deepEqual(spans, [
@@ -66,7 +66,7 @@ test('text hierarchy keeps color on markers and spacing intact', () => {
     { text: '  ' },
     { text: '!', role: 'warning', bold: true },
     { text: '  preserve ordering\r\n', role: 'requirement', bold: true },
-    { text: '=', role: 'base', bold: true },
+    { text: ':=', role: 'blue', bold: false },
     { text: '  checks passed' },
   ])
 })
@@ -83,7 +83,7 @@ test('questions, cautions, and decisions have distinct content treatments', () =
     { text: 'queue saturation\n', role: 'concern', background: 'risk' },
     { text: '∴', role: 'base', bold: true },
     { text: '  ' },
-    { text: 'wait\n', bold: true, background: 'decision' },
+    { text: 'wait\n', bold: true, background: 'outcome' },
     { text: 'ex', role: 'muted', bold: false },
     { text: '  three requests', role: 'supporting', italic: true },
   ])
@@ -94,7 +94,7 @@ test('questions, cautions, and decisions have distinct content treatments', () =
 })
 
 test('canonical and public examples conform to v1', () => {
-  for (const name of ['INSTRUCTIONS.md', 'CHATGPT.md', 'README.md']) {
+  for (const name of ['skills/hacop/SKILL.md', 'CHATGPT.md', 'README.md']) {
     const document = readFileSync(new URL(`../${name}`, import.meta.url), 'utf8')
     for (const [, example] of document.matchAll(/^```plaintext\n([^]*?)^```/gmu)) {
       assert.equal(parseHacop(example).ok, true, `${name}\n${example}`)

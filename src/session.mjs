@@ -1,35 +1,51 @@
-const keyFor = (id) => `session/${id}`
+const enabledKey = (id) => `session/${id}`
+const languageKey = (id) => `language/${id}`
 
-export function sessionSettings(storage, defaultEnabled) {
+export function sessionSettings(storage, defaultEnabled, defaultTelegraphic) {
   const pending = new Map()
-  async function enabled(sessionID) {
-    const saved = await storage.get(keyFor(sessionID))
-    return typeof saved === 'boolean' ? saved : defaultEnabled !== false
+
+  async function read(key, fallback) {
+    const saved = await storage.get(key)
+    return typeof saved === 'boolean' ? saved : fallback !== false
+  }
+
+  async function write(key, value, fallback) {
+    const update = (pending.get(key) ?? Promise.resolve()).catch(() => {}).then(async () => {
+      const next = value ?? !await read(key, fallback)
+      await storage.set(key, next)
+      return next
+    })
+    pending.set(key, update)
+    try {
+      return await update
+    } finally {
+      if (pending.get(key) === update) pending.delete(key)
+    }
   }
 
   return {
-    enabled,
+    enabled: (sessionID) => read(enabledKey(sessionID), defaultEnabled),
+    telegraphic: (sessionID) => read(languageKey(sessionID), defaultTelegraphic),
     async set(sessionID, value) {
-      const update = (pending.get(sessionID) ?? Promise.resolve()).catch(() => {}).then(async () => {
-        const next = value ?? !await enabled(sessionID)
-        await storage.set(keyFor(sessionID), next)
-        return { enabled: next }
-      })
-      pending.set(sessionID, update)
-      try {
-        return await update
-      } finally {
-        if (pending.get(sessionID) === update) pending.delete(sessionID)
-      }
+      return { enabled: await write(enabledKey(sessionID), value, defaultEnabled) }
+    },
+    async setTelegraphic(sessionID, value) {
+      return { telegraphic: await write(languageKey(sessionID), value, defaultTelegraphic) }
     },
   }
 }
 
 export function injectInstructions(settings, instructions) {
+  const full = instructions.replace('Use telegraphic English by default.', 'Use complete sentences by default.')
   return async ({ sessionID, system }) => {
     if (!await settings.enabled(sessionID)) return
-    if (!system.some((part) => part.type === 'text' && part.text.includes(instructions))) {
-      system.push({ type: 'text', text: instructions })
+    const active = await settings.telegraphic(sessionID) ? instructions : full
+    const existing = system.findIndex((part) =>
+      part.type === 'text' && (part.text === instructions || part.text === full))
+    if (existing >= 0) {
+      if (system[existing].text !== active) system[existing] = { type: 'text', text: active }
+    } else if (!system.some((part) => part.type === 'text' && part.text.includes(active))) {
+      system.push({ type: 'text', text: active })
     }
   }
 }
