@@ -18,6 +18,8 @@
   ["control sequence", "@  text\u001b[0m"],
   ["standalone answer with child", "Y\n  ref  evidence"],
   ["lowercase status", "Verify playback\ndone\nΔ  none"],
+  ["bare backtick fence title", "```\nDONE\nΔ  none"],
+  ["bare tilde fence title", "~~~~  \nDONE\nΔ  none"],
   ["bare delta without children", "Verify playback\nDONE\nΔ"],
   ["none with children", "Verify playback\nDONE\nΔ  none\n  +  extra"],
   ["unindented delta", "Verify playback\nPARTIAL\nΔ\nlim  device absent"],

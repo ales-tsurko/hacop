@@ -99,9 +99,10 @@ uses `∴`.
 ### OpenCode
 
 The plugin targets OpenCode v2.4.3. The server injects instructions into the
-primary agent context and stores the ON or OFF choice per session. The TUI
-reads the choices using plugin RPC. The renderer styles only `hacop` fences and
-still renders older replies when the session is OFF.
+primary agent context and stores the ON or OFF choice per session. Child
+sessions stay OFF. The TUI reads the choices using plugin RPC. The renderer
+styles only `hacop` fences and still renders older replies when the session is
+OFF.
 
 Use `/hacop language` to switch between telegraphic English and complete
 sentences. Use `/hacop full` or `/hacop telegraphic` to set the mode directly.
@@ -144,5 +145,6 @@ reply. To remove the global plugin, run
 `opencode plugin remove github:ales-tsurko/hacop`. Remove any entries you
 added to project configuration or `cli.json`.
 
-Run `npm test` to check the parser, renderer, installer, and session settings.
+Run `npm test` to check the generated ChatGPT instructions, parser, renderer
+helpers, and session settings.
 [OpenCode plugin documentation](https://opencode.ai/docs/build/plugins/).

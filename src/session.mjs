@@ -1,7 +1,7 @@
 const enabledKey = (id) => `session/${id}`
 const languageKey = (id) => `language/${id}`
 
-export function sessionSettings(storage, defaultEnabled, defaultTelegraphic) {
+export function sessionSettings(storage, defaultEnabled, defaultTelegraphic, canEnable = () => true) {
   const pending = new Map()
 
   async function read(key, fallback) {
@@ -24,10 +24,12 @@ export function sessionSettings(storage, defaultEnabled, defaultTelegraphic) {
   }
 
   return {
-    enabled: (sessionID) => read(enabledKey(sessionID), defaultEnabled),
+    async enabled(sessionID) {
+      return await canEnable(sessionID) && await read(enabledKey(sessionID), defaultEnabled)
+    },
     telegraphic: (sessionID) => read(languageKey(sessionID), defaultTelegraphic),
     async set(sessionID, value) {
-      return { enabled: await write(enabledKey(sessionID), value, defaultEnabled) }
+      return { enabled: await canEnable(sessionID) && await write(enabledKey(sessionID), value, defaultEnabled) }
     },
     async setTelegraphic(sessionID, value) {
       return { telegraphic: await write(languageKey(sessionID), value, defaultTelegraphic) }

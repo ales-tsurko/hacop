@@ -11,6 +11,7 @@ export default Plugin.define({
   async setup(context) {
     const settings = sessionSettings(
       context.storage, context.options.defaultEnabled, context.options.defaultTelegraphic,
+      async (sessionID) => !(await context.session.get({ sessionID })).parentID,
     )
     const registration = await context.rpc.register(State, {
       status: async ({ sessionID }) => ({ enabled: await settings.enabled(sessionID) }),

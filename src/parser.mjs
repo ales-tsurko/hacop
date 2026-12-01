@@ -66,8 +66,9 @@ export function parseHacop(source, { legacyResult = false } = {}) {
   if (statuses.has(lines[1])) {
     const title = lines[0].startsWith('[')
       ? /^\[[^\s\[\]]+\] \S.*$/u
-      : /^(?!`|~~~)\S.*$/u
-    if (!title.test(lines[0]) || node(lines[0], 0, legacyResult) || statuses.has(lines[0])) {
+      : /^\S.*$/u
+    const bareFence = /^(?:`{3,}|~{3,}) *$/u.test(lines[0])
+    if (!title.test(lines[0]) || bareFence || node(lines[0], 0, legacyResult) || statuses.has(lines[0])) {
       return { ok: false, line: 1, reason: 'Invalid task header' }
     }
     const report = [

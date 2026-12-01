@@ -45,6 +45,22 @@ test('concurrent toggles are serialized within the server instance', async () =>
   assert.equal(await settings.enabled(id), true)
 })
 
+test('child sessions stay off even with a previously saved ON setting', async () => {
+  const child = { sessionID: 'ses_child', system: [] }
+  const primary = { sessionID: 'ses_primary', system: [] }
+  const values = new Map([['session/ses_child', true]])
+  const storage = { get: (key) => values.get(key), set: (key, value) => values.set(key, value) }
+  const settings = sessionSettings(storage, true, true, async (id) => id !== child.sessionID)
+  const inject = injectInstructions(settings, 'hacop canonical instructions')
+
+  assert.equal(await settings.enabled(child.sessionID), false)
+  assert.deepEqual(await settings.set(child.sessionID, true), { enabled: false })
+  await inject(child)
+  await inject(primary)
+  assert.deepEqual(child.system, [])
+  assert.deepEqual(primary.system, [{ type: 'text', text: 'hacop canonical instructions' }])
+})
+
 test('the shipped default is ON and only applies without a saved choice', async () => {
   const values = new Map()
   const storage = {

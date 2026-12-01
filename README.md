@@ -101,8 +101,11 @@ setup](SPEC.md#opencode) for shortcuts, defaults, and removal.
 
 ### ChatGPT
 
-Paste [CHATGPT.md](CHATGPT.md) into a chat or an instruction field. It fits the
-5,000-character limit.
+You can paste [CHATGPT.md](CHATGPT.md) into a chat on any plan. The full file
+fits the 5,000-character Custom Instructions limit on Plus>. On Free and Go, ask
+ChatGPT to compress the text to 1,500 characters before saving it in Custom
+Instructions. [ChatGPT Custom
+Instructions](https://help.openai.com/en/articles/8096356-chatgpt-custom-instructions).
 
 
 ### Permanent instructions
