@@ -9,6 +9,15 @@ export function sessionSettings(storage, defaultEnabled, defaultTelegraphic, can
     return typeof saved === 'boolean' ? saved : fallback !== false
   }
 
+  async function allowed(sessionID) {
+    try {
+      return Boolean(await canEnable(sessionID))
+    } catch {
+      // OpenCode mounts a new session before the server persists it.
+      return true
+    }
+  }
+
   async function write(key, value, fallback) {
     const update = (pending.get(key) ?? Promise.resolve()).catch(() => {}).then(async () => {
       const next = value ?? !await read(key, fallback)
@@ -25,11 +34,11 @@ export function sessionSettings(storage, defaultEnabled, defaultTelegraphic, can
 
   return {
     async enabled(sessionID) {
-      return await canEnable(sessionID) && await read(enabledKey(sessionID), defaultEnabled)
+      return await allowed(sessionID) && await read(enabledKey(sessionID), defaultEnabled)
     },
     telegraphic: (sessionID) => read(languageKey(sessionID), defaultTelegraphic),
     async set(sessionID, value) {
-      return { enabled: await canEnable(sessionID) && await write(enabledKey(sessionID), value, defaultEnabled) }
+      return { enabled: await allowed(sessionID) && await write(enabledKey(sessionID), value, defaultEnabled) }
     },
     async setTelegraphic(sessionID, value) {
       return { telegraphic: await write(languageKey(sessionID), value, defaultTelegraphic) }

@@ -61,6 +61,26 @@ test('child sessions stay off even with a previously saved ON setting', async ()
   assert.deepEqual(primary.system, [{ type: 'text', text: 'hacop canonical instructions' }])
 })
 
+test('a session missing during optimistic creation still reports and toggles', async () => {
+  const values = new Map()
+  const storage = {
+    get: (key) => values.get(key),
+    set: (key, value) => values.set(key, value),
+  }
+  const settings = sessionSettings(storage, true, true, async () => {
+    throw Object.assign(new Error('Session not found'), { _tag: 'SessionNotFoundError' })
+  })
+  const id = 'ses_new'
+  assert.equal(await settings.enabled(id), true)
+  assert.deepEqual(await settings.set(id, false), { enabled: false })
+  assert.equal(await settings.enabled(id), false)
+  const rules = 'hacop canonical instructions'
+  const event = { sessionID: id, system: [] }
+  await settings.set(id, true)
+  await injectInstructions(settings, rules)(event)
+  assert.deepEqual(event.system, [{ type: 'text', text: rules }])
+})
+
 test('the shipped default is ON and only applies without a saved choice', async () => {
   const values = new Map()
   const storage = {
