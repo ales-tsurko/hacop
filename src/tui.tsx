@@ -127,6 +127,7 @@ export default Plugin.define({
 
     const bind = typeof context.options.keybind === 'string' ? context.options.keybind : undefined
     context.keymap.layer(() => ({
+      mode: 'global',
       commands: [{
         id: 'hacop.toggle',
         title: 'Toggle hacop',
