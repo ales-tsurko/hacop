@@ -140,10 +140,15 @@ export default Plugin.define({
           const id = currentSession()
           if (!id || changing()) return
           const argument = input?.trim().toLowerCase()
+          const usage = 'Usage: /hacop [on|off|status|language|full|telegraphic]'
+          if (argument === '') {
+            context.ui.toast.show({ message: usage, variant: 'info' })
+            return
+          }
           const language = argument === 'language' ? 'toggle'
             : argument === 'full' || argument === 'telegraphic' ? argument : undefined
           if (argument && !language && !['on', 'off', 'status'].includes(argument)) {
-            context.ui.toast.show({ message: 'Usage: /hacop [on|off|status|language|full|telegraphic]', variant: 'warning' })
+            context.ui.toast.show({ message: usage, variant: 'warning' })
             return
           }
           setChanging(true)

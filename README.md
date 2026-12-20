@@ -90,9 +90,10 @@ globally.
 opencode plugin add github:ales-tsurko/hacop
 ```
 
-Open a new session and hacop is on. Toggle it with `/hacop`. Use `/hacop
-language` to switch between terse lines and full sentences. See the [OpenCode
-setup](SPEC.md#opencode) for shortcuts, defaults, and removal.
+Open a new session and hacop is on. Toggle it with `/hacop on` or `/hacop
+off`, or run `/hacop` for help. Use `/hacop language` to switch between terse
+lines and full sentences. See the [OpenCode setup](SPEC.md#opencode) for
+shortcuts, defaults, and removal.
 
 
 ### ChatGPT

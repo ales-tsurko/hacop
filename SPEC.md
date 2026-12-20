@@ -107,7 +107,8 @@ sessions stay OFF. The TUI reads the choices using plugin RPC. The renderer
 styles only `hacop` fences and still renders older replies when the session is
 OFF.
 
-Use `/hacop language` to switch between telegraphic English and complete
+Use `/hacop` for help. Use `/hacop on` or `/hacop off` to toggle hacop. Use
+`/hacop language` to switch between telegraphic English and complete
 sentences. Use `/hacop full` or `/hacop telegraphic` to set the mode directly.
 The server saves the preference per session. Set `defaultTelegraphic` to
 false in the server configuration to use complete sentences by default.
